@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-#  Copyright (c) 2025-2025, Eidgenössischer Jodlerverband. This file is part of
+#  Copyright (c) 2025-2026, Eidgenössischer Jodlerverband. This file is part of
 #  hitobito_ejv and licensed under the Affero General Public License version 3
 #  or later. See the COPYING file at the top-level directory or at
 #  https://github.com/hitobito/hitobito_ejv.
@@ -60,6 +60,38 @@ describe JodlerfestDbExport do
 
       expect(mapping).to have_key("AdrUv")
       expect(data["AdrUv"]).to eq '"NWSJV"'
+    end
+
+    it "unterverband of einzelmitglied role before other memberships" do
+      Fabricate(
+        Group::VereinJodler::Mitglied.sti_name,
+        person: model,
+        group: groups(:jodlerklub_gunzgen_olten) # -> UV: NWSJV
+      )
+      Fabricate(
+        Group::MitgliederverbandEinzelmitglieder::Jodler.sti_name,
+        person: model,
+        group: groups(:einzelmitglieder_6) # -> UV: BKJV
+      )
+
+      expect(data["AdrUv"]).to eq '"BKJV"'
+    end
+
+    it "unterverband of oldest membership" do
+      Fabricate(
+        Group::VereinJodler::Mitglied.sti_name,
+        person: model,
+        group: groups(:jodlerklub_gunzgen_olten) # -> UV: NWSJV
+      )
+
+      Fabricate(
+        Group::VereinJodler::Mitglied.sti_name,
+        person: model,
+        group: groups(:jodlerklub_edelweiss_thun), # -> UV: BKJV
+        id: 1
+      )
+
+      expect(data["AdrUv"]).to eq '"BKJV"'
     end
 
     it "nicht einzelmitglied" do
@@ -186,6 +218,33 @@ describe JodlerfestDbExport do
 
       expect(mapping).to have_key("GmiEjvNrGrp")
       expect(data["GmiEjvNrGrp"]).to eq model.group_id
+    end
+
+    it "austritt without end_on" do
+      expect(data["GmiAustritt"]).to eq "0"
+    end
+
+    it "austritt with past end_on" do
+      model.update!(end_on: Date.yesterday)
+
+      expect(data["GmiAustritt"]).to eq "1"
+    end
+
+    it "austritt with future end_on" do
+      model.update!(end_on: 1.month.from_now.to_date)
+
+      expect(data["GmiAustritt"]).to eq "1"
+    end
+
+    it "includes ended roles" do
+      model.update!(end_on: Date.yesterday)
+
+      allow(adapter).to receive(:send_data)
+      expect(adapter).to receive(:send_data).with("gruppenmitglieder", any_args) do |_, _, scope|
+        expect(scope).to include(model)
+      end
+
+      export.run
     end
   end
 
