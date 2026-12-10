@@ -1,5 +1,9 @@
 # Hitobito EJV Changelog
 
+## unreleased
+
+* Jodlerfest-DB-Export: Unterverband aus Einzelmitgliedschaft, ausgetretene Mitglieder markiert
+
 ## Version 2.10
 
 * Feature Toggle für Sichtbarkeit von Rechnungen basierend auf finance permission deaktiviert (hitobito_ejv#76)
