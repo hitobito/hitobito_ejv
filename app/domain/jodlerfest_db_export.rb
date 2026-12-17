@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-#  Copyright (c) 2025-2025, Eidgenössischer Jodlerverband. This file is part of
+#  Copyright (c) 2025-2026, Eidgenössischer Jodlerverband. This file is part of
 #  hitobito_ejv and licensed under the Affero General Public License version 3
 #  or later. See the COPYING file at the top-level directory or at
 #  https://github.com/hitobito/hitobito_ejv.
@@ -14,7 +14,8 @@ class JodlerfestDbExport # rubocop:disable Metrics/ClassLength
     @target.send_data("adressenstamm", person_mapping, Person)
     @target.send_data("gruppen", group_mapping, Group)
     @target.send_data("adressenstamm", group_addresses_mapping, Group)
-    @target.send_data("gruppenmitglieder", role_mapping, Role.where(type: relevant_role_types))
+    @target.send_data("gruppenmitglieder", role_mapping,
+      Role.with_inactive.where(type: relevant_role_types))
   end
 
   private
@@ -91,10 +92,10 @@ class JodlerfestDbExport # rubocop:disable Metrics/ClassLength
       "GmiLnr" => :id,
       "GmiEjvNr" => :person_id,
       "GmiEjvNrGrp" => ->(r) { offset_group_id(r.group_id) },
+      "GmiAustritt" => ->(r) { r.end_on.present? },
 
       # not nullable, but not exported
       "GmiEintritt" => 0,
-      "GmiAustritt" => 0,
       "GmiGebJahr" => 0,
       "GmiMc" => 0
     }
@@ -159,8 +160,15 @@ class JodlerfestDbExport # rubocop:disable Metrics/ClassLength
       type LIKE 'Group::Mitgliederverband%mitglieder%'
     SQL
 
-    person.roles
-      .where(mitglieder_rollen_sql)
+    einzelmitglieder_rollen =
+      person.roles.where("type LIKE ?", "Group::MitgliederverbandEinzelmitglieder::%")
+
+    unterverband_of(einzelmitglieder_rollen) ||
+      unterverband_of(person.roles.where(mitglieder_rollen_sql))
+  end
+
+  def unterverband_of(roles)
+    roles.order(:id)
       .map(&:group).compact
       .map(&:parent).compact
       .map(&:short_name).compact
