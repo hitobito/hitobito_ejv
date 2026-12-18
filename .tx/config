@@ -1,13 +1,13 @@
 [main]
 host = https://www.transifex.com
 
-[o:hitobito:p:hitobito_ejv:r:models-ejv]
+[o:hitobito:p:hitobito_ejv:r:e02f6e4be067812e5dbfff511e11bebd]
 file_filter = config/locales/models.ejv.<lang>.yml
 source_file = config/locales/models.ejv.de.yml
 source_lang = de
 type        = YML
 
-[o:hitobito:p:hitobito_ejv:r:views-ejv]
+[o:hitobito:p:hitobito_ejv:r:86916ab158178166bb4a11862c569d78]
 file_filter = config/locales/views.ejv.<lang>.yml
 source_file = config/locales/views.ejv.de.yml
 source_lang = de
