@@ -84,6 +84,10 @@ app.SongCounts = {
     counter.trigger('change');
     return false;
   },
+  cancelNewSong: function(e) {
+    e.preventDefault();
+    $('.song-counts #new_song').hide();
+  },
   validate: function(e) {
     var count, elm;
     elm = $(e.target);
@@ -100,3 +104,4 @@ app.SongCounts = {
 $(document).on('click', '.inc_song_count', app.SongCounts.inc);
 $(document).on('click', '.dec_song_count', app.SongCounts.dec);
 $(document).on('change', '.count input', app.SongCounts.validate);
+$(document).on('click', '.cancel_new_song', app.SongCounts.cancelNewSong);
